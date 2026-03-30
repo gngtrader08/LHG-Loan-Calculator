@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LHG Loan Calc — Industrial Portfolio Intelligence</title>
+    <meta name="description" content="LHG Loan Calculator — Industrial property portfolio intelligence. Analyse loans, cashflow, NOI and 10-year wealth forecasts.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --gold: #C8A96E;
+            --gold-dim: rgba(200,169,110,0.12);
+            --blue: #3b82f6;
+            --green: #22c55e;
+            --red: #ef4444;
+            --orange: #f59e0b;
+            --bg: #080b12;
+            --surface: #0d1117;
+            --surface2: #111827;
+            --border: #1f2937;
+            --border2: #374151;
+            --text: #f1f5f9;
+            --muted: #64748b;
+        }
+
+```
+    * { box-sizing: border-box; }
+
+    body {
+        background: var(--bg);
+        font-family: 'Syne', sans-serif;
+        color: var(--text);
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* Subtle grid texture */
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(200,169,110,0.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(200,169,110,0.02) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; }
+
+    /* Cards */
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--border2); }
+
+    /* Inputs */
+    label {
+        display: block;
+        font-size: 0.6rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+    }
+    input[type="number"], input[type="text"] {
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        padding: 9px 12px;
+        width: 100%;
+        color: var(--text);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        outline: none;
+    }
+    input[type="number"]:focus, input[type="text"]:focus {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px rgba(200,169,110,0.12);
+    }
+    input[type="checkbox"] {
+        width: 20px; height: 20px;
+        accent-color: var(--blue);
+        cursor: pointer;
+    }
+
+    /* Section labels */
+    .sec-label {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+    }
+
+    /* Stat values */
+    .stat-val {
+        font-family: 'JetBrains Mono', monospace;
+        letter-spacing: -0.02em;
+    }
+
+    /* KPI cards */
+    .kpi-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .kpi-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+
+    /* Benchmark highlight */
+    .benchmark-card {
+        border-left: 3px solid var(--orange);
+        background: rgba(245,158,11,0.04);
+    }
+
+    /* Table */
+    .forecast-table { width: 100%; border-collapse: collapse; }
+    .forecast-table th {
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 8px 10px;
+        text-align: left;
+        background: rgba(0,0,0,0.3);
+    }
+    .forecast-table td {
+        padding: 7px 10px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .forecast-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .ref-row td { background: rgba(59,130,246,0.1) !important; border-left: 3px solid var(--blue); }
+
+    /* Divider */
+    hr { border-color: var(--border); margin: 16px 0; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Animations */
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.5s ease both; }
+    .fade-up:nth-child(1) { animation-delay: 0.05s; }
+    .fade-up:nth-child(2) { animation-delay: 0.10s; }
+    .fade-up:nth-child(3) { animation-delay: 0.15s; }
+    .fade-up:nth-child(4) { animation-delay: 0.20s; }
+
+    /* Number flash animation */
+    @keyframes numFlash {
+        0%   { opacity: 0.4; }
+        100% { opacity: 1; }
+    }
+    .num-flash { animation: numFlash 0.25s ease; }
+
+    /* Gold accent glow */
+    .gold-glow { text-shadow: 0 0 20px rgba(200,169,110,0.4); }
+
+    /* Mobile tweaks */
+    @media (max-width: 640px) {
+        .kpi-card { padding: 14px 16px; }
+        .card { padding: 16px; }
+    }
+</style>
+```
+
+</head>
+<body class="p-4 md:p-8 lg:p-10" onload="update()">
+<div class="wrap max-w-7xl mx-auto">
+
+```
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="mb-8 pb-6 border-b border-[#1f2937] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight uppercase leading-none">
+            <span class="text-white">LHG</span>
+            <span class="text-[#C8A96E] gold-glow"> Loan Calc</span>
+        </h1>
+        <p class="text-[#475569] text-[10px] font-bold tracking-[0.2em] uppercase mt-1">
+            Industrial Portfolio Intelligence · v15.0
+        </p>
+    </div>
+    <div class="flex items-center gap-3 bg-[#0d1117] border border-[#1f2937] rounded-xl px-4 py-3">
+        <label class="text-[10px] text-[#C8A96E] font-black tracking-widest mb-0">Capitalise Fees?</label>
+        <input type="checkbox" id="capFees" onchange="update()">
+    </div>
+</header>
+
+<!-- ── KPI ROW ─────────────────────────────────────────────── -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+
+    <div class="kpi-card border-blue-500/20 fade-up">
+        <label class="text-blue-400 mb-2">Bank Instalment</label>
+        <div id="mInst" class="text-xl sm:text-2xl font-black stat-val text-white">R 0.00</div>
+        <p id="termLabel" class="text-[9px] text-[#475569] font-bold mt-1 uppercase tracking-widest"></p>
+    </div>
+
+    <div class="kpi-card border-green-500/20 fade-up">
+        <label class="text-green-400 mb-2">Net Operating Income</label>
+        <div id="noi" class="text-xl sm:text-2xl font-black stat-val text-white">R 0.00</div>
+        <p class="text-[9px] text-[#475569] font-bold mt-1 uppercase tracking-widest">Monthly Net Profit</p>
+    </div>
+
+    <div class="kpi-card border-red-500/20 fade-up">
+        <label class="text-[#f87171] mb-2">Final Cashflow</label>
+        <div id="mCash" class="text-xl sm:text-2xl font-black stat-val text-white">R 0.00</div>
+        <p class="text-[9px] text-[#475569] font-bold mt-1 uppercase tracking-widest">Post-Loan Surplus</p>
+    </div>
+
+    <div class="kpi-card border-orange-500/20 fade-up">
+        <label class="text-[#C8A96E] mb-2">Efficiency Variance</label>
+        <div id="priceVar" class="text-xl sm:text-2xl font-black stat-val text-white">0.0%</div>
+        <p class="text-[9px] text-[#475569] font-bold mt-1 uppercase tracking-widest">vs Market Avg Price</p>
+    </div>
+
+</div>
+
+<!-- ── THREE-COLUMN BODY ───────────────────────────────────── -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+    <!-- COL 1: Asset & Finance -->
+    <div class="space-y-4">
+
+        <div class="card">
+            <h2 class="sec-label text-blue-400 mb-4">1. Asset &amp; Finance</h2>
+            <div class="space-y-3">
+
+                <!-- GLA highlight -->
+                <div class="bg-blue-500/8 border border-blue-500/20 rounded-10 p-3 rounded-lg">
+                    <label class="text-blue-300">Gross Lettable Area (m²)</label>
+                    <input type="number" id="gla" value="600" oninput="update()">
+                </div>
+
+                <div><label>Purchase Price (Excl VAT)</label><input type="number" id="price" value="8000000" oninput="update()"></div>
+                <div><label>Deposit</label><input type="number" id="deposit" value="4000000" oninput="update()"></div>
+                <div><label>Acquisition Fees (Bond/Init)</label><input type="number" id="fees" value="110538" oninput="update()"></div>
+
+                <hr>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label>Interest Rate %</label><input type="number" id="rate" value="11.5" step="0.01" oninput="update()"></div>
+                    <div><label>Residual %</label><input type="number" id="res" value="85" oninput="update()"></div>
+                </div>
+                <div><label>Loan Term (Months)</label><input type="number" id="term" value="24" oninput="update()"></div>
+            </div>
+        </div>
+
+        <!-- Benchmarks -->
+        <div class="card bg-[#C8A96E]/4 border-[#C8A96E]/15">
+            <h2 class="sec-label text-[#94a3b8] mb-4">Asset Benchmarks</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label>Price / m²</label>
+                    <div id="calcPM2" class="text-lg font-black stat-val text-white mt-1">R 0</div>
+                </div>
+                <div>
+                    <label>Rent / m² (Gross)</label>
+                    <div id="calcRM2" class="text-lg font-black stat-val text-white mt-1">R 0.00</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- COL 2: Operations -->
+    <div class="space-y-4">
+
+        <div class="card benchmark-card">
+            <h2 class="sec-label text-[#f59e0b] mb-4 flex justify-between">
+                <span>2. Operations</span>
+                <span class="text-[#64748b]">35% Benchmark</span>
+            </h2>
+            <div class="space-y-3">
+
+                <div><label>Gross Monthly Rental</label><input type="number" id="grossRent" value="65000" oninput="update()"></div>
+
+                <p class="text-[10px] text-[#475569] font-bold uppercase tracking-widest pt-1">Direct Expenses:</p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label>Rates &amp; Taxes</label><input type="number" id="expRates" value="4500" oninput="update()"></div>
+                    <div><label>Levies</label><input type="number" id="expLevy" value="3000" oninput="update()"></div>
+                    <div><label>Insurance</label><input type="number" id="expIns" value="900" oninput="update()"></div>
+                    <div><label>Maint / Misc</label><input type="number" id="expMaint" value="1000" oninput="update()"></div>
+                </div>
+
+                <!-- Benchmark box -->
+                <div class="bg-black/40 border border-[#f59e0b]/20 rounded-xl p-4 mt-2">
+                    <div class="flex justify-between items-center text-[10px] uppercase font-bold mb-2">
+                        <span class="text-[#94a3b8]">35% Bank Stress Test:</span>
+                        <span id="benchVal" class="text-white stat-val">R 0</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[11px] uppercase font-bold border-t border-[#1f2937] pt-2">
+                        <span id="saveLabel" class="text-[#64748b]">Benchmark Saving:</span>
+                        <span id="saveVal" class="text-green-400 stat-val">R 0</span>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label>Rent Escalation %</label><input type="number" id="rEsc" value="8" oninput="update()"></div>
+                    <div><label>Capital Growth %</label><input type="number" id="pGrow" value="5" oninput="update()"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- COL 3: Forecast + Market -->
+    <div class="space-y-4">
+
+        <div class="card">
+            <h2 class="sec-label text-white mb-4">3. Wealth Forecast</h2>
+            <div class="overflow-x-auto rounded-lg">
+                <table class="forecast-table">
+                    <thead>
+                        <tr>
+                            <th>Yr</th>
+                            <th>Net Inc.</th>
+                            <th>Cashflow</th>
+                            <th class="text-blue-400">Equity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="sec-label text-[#94a3b8] mb-4">Market Comparison</h2>
+            <div class="grid grid-cols-2 gap-2">
+                <div><label>Market Price / m²</label><input type="number" id="mPrice" value="11500" oninput="update()"></div>
+                <div><label>Market Rent / m²</label><input type="number" id="mRent" value="100" oninput="update()"></div>
+            </div>
+        </div>
+
+    </div>
+
+</div><!-- end grid -->
+
+<!-- ── FOOTER ─────────────────────────────────────────────── -->
+<footer class="mt-10 pt-6 border-t border-[#1f2937] flex flex-col sm:flex-row justify-between items-center gap-2">
+    <span class="text-[#334155] text-[10px] font-bold uppercase tracking-widest">LHG Loan Calc · Industrial Portfolio Intelligence · v15.0</span>
+    <span class="text-[#334155] text-[10px]">For internal use only — not financial advice</span>
+</footer>
+```
+
+</div><!-- end wrap -->
+
+<script>
+    function fmt(n, dp=0) {
+        return 'R\u202f' + n.toLocaleString('en-ZA', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    }
+
+    function flash(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('num-flash');
+        void el.offsetWidth;
+        el.classList.add('num-flash');
+    }
+
+    function update() {
+        const gla      = parseFloat(document.getElementById('gla').value)      || 1;
+        const price    = parseFloat(document.getElementById('price').value)    || 0;
+        const deposit  = parseFloat(document.getElementById('deposit').value)  || 0;
+        const fees     = parseFloat(document.getElementById('fees').value)     || 0;
+        const capFees  = document.getElementById('capFees').checked;
+        const mPriceAvg= parseFloat(document.getElementById('mPrice').value)   || 1;
+
+        const baseLoan      = price - deposit;
+        const effectiveLoan = capFees ? (baseLoan + fees) : baseLoan;
+        const rPerc         = parseFloat(document.getElementById('res').value)  / 100;
+        const annualRate    = parseFloat(document.getElementById('rate').value) / 100;
+        const mRate         = annualRate / 12;
+        const term          = parseFloat(document.getElementById('term').value) || 1;
+        const B             = effectiveLoan * rPerc;
+        const installment   = ((effectiveLoan - B) * mRate) / (1 - Math.pow(1 + mRate, -term)) + (B * mRate);
+
+        const grossRent = parseFloat(document.getElementById('grossRent').value) || 0;
+        const actualExp =
+            (parseFloat(document.getElementById('expRates').value)  || 0) +
+            (parseFloat(document.getElementById('expLevy').value)   || 0) +
+            (parseFloat(document.getElementById('expIns').value)    || 0) +
+            (parseFloat(document.getElementById('expMaint').value)  || 0);
+
+        const benchVal      = grossRent * 0.35;
+        const monthlySaving = benchVal - actualExp;
+        const noiVal        = grossRent - actualExp;
+        const finalCashflow = noiVal - installment;
+
+        // ── KPIs
+        document.getElementById('mInst').textContent    = fmt(installment, 2);
+        document.getElementById('noi').textContent      = fmt(noiVal, 0);
+        document.getElementById('mCash').textContent    = fmt(finalCashflow, 0);
+        document.getElementById('termLabel').textContent= term + ' Month Facility';
+
+        document.getElementById('mCash').className =
+            'text-xl sm:text-2xl font-black stat-val ' +
+            (finalCashflow >= 0 ? 'text-green-400' : 'text-red-400');
+
+        const pVar = (((price / gla) / mPriceAvg) - 1) * 100;
+        const pVarEl = document.getElementById('priceVar');
+        pVarEl.textContent = (pVar > 0 ? '+' : '') + pVar.toFixed(1) + '%';
+        pVarEl.className = 'text-xl sm:text-2xl font-black stat-val ' +
+            (pVar <= 0 ? 'text-green-400' : 'text-red-400');
+
+        // ── Benchmarks
+        document.getElementById('calcPM2').textContent = fmt(price / gla, 0);
+        document.getElementById('calcRM2').textContent = fmt(grossRent / gla, 2);
+        document.getElementById('benchVal').textContent = fmt(benchVal, 0);
+        document.getElementById('saveVal').textContent  = fmt(Math.abs(monthlySaving), 0);
+        document.getElementById('saveVal').className    =
+            (monthlySaving >= 0 ? 'text-green-400' : 'text-red-400') + ' stat-val';
+        document.getElementById('saveLabel').textContent =
+            monthlySaving >= 0 ? 'Benchmark Saving:' : 'Excess Cost:';
+
+        ['mInst','noi','mCash','priceVar','calcPM2','calcRM2','benchVal','saveVal'].forEach(flash);
+
+        // ── 10-Year Projection
+        const rEsc  = parseFloat(document.getElementById('rEsc').value)  / 100;
+        const pGrow = parseFloat(document.getElementById('pGrow').value) / 100;
+        let currentNoi = noiVal;
+        let bal    = effectiveLoan;
+        let curVal = price;
+        let html   = '';
+        const refYear = Math.ceil(term / 12);
+
+        for (let y = 1; y <= 10; y++) {
+            const monthlyNet = currentNoi - installment;
+            for (let m = 0; m < 12; m++) {
+                const interest  = bal * mRate;
+                const principal = installment - interest;
+                bal = Math.max(0, bal - principal);
+            }
+            curVal *= (1 + pGrow);
+            const equity  = curVal - bal;
+            const isRef   = y === refYear;
+            const cfColor = monthlyNet >= 0 ? 'text-green-400' : 'text-red-400';
+
+            html += `<tr class="${isRef ? 'ref-row' : ''}">
+                <td class="text-[#64748b] font-bold">${y}${isRef ? ' <span class="text-blue-400 text-[9px]">REF</span>' : ''}</td>
+                <td class="text-white">${fmt(currentNoi, 0)}</td>
+                <td class="${cfColor}">${fmt(monthlyNet, 0)}</td>
+                <td class="text-blue-400">${(equity / 1e6).toFixed(2)}M</td>
+            </tr>`;
+            currentNoi *= (1 + rEsc);
+        }
+        document.getElementById('rows').innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
